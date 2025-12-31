@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敏恒科技 | 供销服一体化平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+        
+        body { font-family: 'Inter', 'Noto Sans SC', sans-serif; overflow-x: hidden; background-color: #ffffff; }
+
+        /* --- 1. Loader --- */
+        #loader { position: fixed; inset: 0; z-index: 100; background-color: #050505; display: flex; align-items: center; justify-content: center; }
+        #loader-logo { font-size: 3rem; font-weight: 900; color: white; letter-spacing: 0.1em; opacity: 0; }
+        #loader-line { width: 0; height: 3px; background-color: #2563eb; margin: 1rem auto 0; border-radius: 2px; }
+
+        /* --- 2. 导航栏 --- */
+        .glass-nav { background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-item { position: relative; height: 100%; display: flex; align-items: center; }
+        .dropdown-menu {
+            display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            background: white; min-width: 280px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px; z-index: 100;
+        }
+        .nav-item:hover .dropdown-menu { display: block; animation: fadeInUp 0.3s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        
+        .dropdown-header { display: block; padding: 12px 16px; color: #1e3a8a; font-weight: 800; font-size: 14px; background: #eff6ff; border-radius: 6px; margin-bottom: 4px; }
+        .dropdown-link { display: block; padding: 10px 16px 10px 32px; color: #475569; border-radius: 6px; font-size: 13px; transition: all 0.2s; position: relative; }
+        .dropdown-link::before { content: ''; position: absolute; left: 16px; top: 50%; width: 6px; height: 6px; border-left: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; transform: translateY(-50%); }
+        .dropdown-link:hover { background-color: #f1f5f9; color: #2563eb; }
+
+        /* --- 3. Hero 区域 --- */
+        .hero-section { background: radial-gradient(circle at 50% 50%, #1e3a8a 0%, #050505 80%); position: relative; overflow: hidden; }
+        .dashed-path { stroke-dasharray: 20, 20; animation: dashMove 30s linear infinite; stroke: rgba(255, 255, 255, 0.25); stroke-width: 2; }
+        @keyframes dashMove { to { stroke-dashoffset: -2000; } }
+
+        /* --- 4. 平台介绍 --- */
+        .intro-card { background: #fff; border-radius: 20px; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.08); border: 1px solid #f1f5f9; overflow: hidden; }
+        .phone-mockup {
+            width: 100px; height: 180px; border: 4px solid #1e293b; border-radius: 12px; background: #fff;
+            position: absolute; bottom: 20px; right: -20px; box-shadow: -10px 10px 30px rgba(0,0,0,0.3);
+            z-index: 20; transform: rotate(-5deg); overflow: hidden;
+        }
+        .phone-screen { width: 100%; height: 100%; background: #eff6ff; display: flex; flex-direction: column; padding: 4px; }
+        .phone-header { height: 12px; background: #bfdbfe; border-radius: 4px; margin-bottom: 4px; }
+        .phone-body { flex: 1; background: #dbeafe; border-radius: 4px; }
+
+        /* --- 5. 产品交互 --- */
+        .product-nav-item { padding: 24px; border-left: 4px solid transparent; cursor: pointer; transition: all 0.3s; background: transparent; margin-bottom: 8px; }
+        .product-nav-item.active { background: #eff6ff; border-left-color: #1e3a8a; }
+        .product-nav-item h3 { color: #1e293b; transition: color 0.3s; }
+        .product-nav-item.active h3 { color: #1e3a8a; font-weight: 800; }
+        .display-stage { background-color: #f8fafc; border-radius: 24px; position: relative; overflow: hidden; border: 1px solid #e2e8f0; }
+
+        .mini-app-float {
+            position: absolute; bottom: 20px; right: 20px; width: 120px; height: 80px;
+            background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 1px solid #e2e8f0; z-index: 30; padding: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        /* 交互动效 */
+        .wms-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; height: 200px; }
+        .wms-cell { background: #e2e8f0; border-radius: 4px; transition: all 0.3s; }
+        .wms-cell.active { background: #3b82f6; box-shadow: 0 0 10px #3b82f6; }
+        .scan-line { height: 2px; background: #3b82f6; width: 100%; position: absolute; top: 0; box-shadow: 0 0 15px #3b82f6; animation: scanning 3s linear infinite; }
+        @keyframes scanning { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+        .radar-circle { position: absolute; border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); animation: radarRipple 3s infinite linear; }
+        @keyframes radarRipple { from { width: 0; height: 0; opacity: 1; } to { width: 400px; height: 400px; opacity: 0; } }
+        .flow-node { width: 80px; height: 80px; background: white; border: 1px solid #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #64748b; position: relative; z-index: 10; }
+        .flow-node.active { border-color: #3b82f6; color: #3b82f6; box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.2); transition: all 0.5s; }
+        .flow-line { height: 4px; background: #e2e8f0; flex: 1; position: relative; overflow: hidden; }
+        .flow-dot { width: 20px; height: 4px; background: #3b82f6; position: absolute; left: -20px; animation: flowMove 2s infinite linear; }
+        @keyframes flowMove { to { left: 100%; } }
+        .map-bg { background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+        .truck-icon { transition: all 1s linear; }
+        
+        /* 侧边导航 */
+        .sidebar-nav { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 40; background: rgba(255, 255, 255, 0.95); padding: 20px 0; box-shadow: 4px 0 15px rgba(0,0,0,0.05); border-radius: 0 12px 12px 0; border: 1px solid rgba(0,0,0,0.05); display: none; flex-direction: column; gap: 8px; }
+        @media (min-width: 1280px) { .sidebar-nav { display: flex; } }
+        .sidebar-item { width: 50px; padding: 12px 0; display: flex; justify-content: center; align-items: center; cursor: pointer; color: #94a3b8; font-size: 13px; font-weight: 500; border-right: 3px solid transparent; transition: all 0.3s; }
+        .sidebar-item span { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 4px; }
+        .sidebar-item:hover, .sidebar-item.active { color: #2563eb; background-color: #eff6ff; border-right-color: #2563eb; font-weight: 800; }
+        
+        .demo-btn { background-color: #0f172a; color: white; padding: 16px 32px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s; }
+        .demo-btn:hover { background-color: #1e293b; transform: translateX(4px); }
+
+        /* --- 6. 联系我们 (胶囊表单) --- */
+        .contact-input {
+            width: 100%;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 9999px; /* Pill shape */
+            padding: 1rem 1.5rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .contact-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .contact-textarea {
+            width: 100%;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 2rem;
+            padding: 1rem 1.5rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .contact-textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+    </style>
+</head>
+<body class="antialiased text-slate-600">
+
+    <!-- 1. 进场动画 -->
+    <div id="loader">
+        <div id="loader-content" class="text-center">
+            <div id="loader-logo">MINHENG</div>
+            <div id="loader-line"></div>
+        </div>
+    </div>
+
+    <!-- 左侧悬浮导航 -->
+    <div class="sidebar-nav">
+        <a href="#hero" class="sidebar-item active" data-target="hero"><span>首页</span></a>
+        <a href="#intro" class="sidebar-item" data-target="intro"><span>平台</span></a>
+        <a href="#products" class="sidebar-item" data-target="products"><span>系统</span></a>
+        <a href="#solutions" class="sidebar-item" data-target="solutions"><span>方案</span></a>
+        <a href="#cases" class="sidebar-item" data-target="cases"><span>案例</span></a>
+        <a href="#contact" class="sidebar-item" data-target="contact"><span>联系</span></a>
+    </div>
+
+    <!-- 顶部导航 -->
+    <nav class="fixed top-0 w-full z-50 glass-nav opacity-0" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                <span class="bg-blue-600 w-8 h-8 rounded flex items-center justify-center text-sm">M</span>
+                敏恒<span class="text-blue-500">科技</span>
+            </a>
+            
+            <div class="hidden lg:flex gap-10 text-sm font-bold text-slate-300 h-full">
+                <!-- 产品中心 -->
+                <div class="nav-item group cursor-pointer">
+                    <a href="#intro" class="hover:text-white transition py-4">产品中心 <i class="fas fa-chevron-down text-xs ml-1 opacity-50"></i></a>
+                    <div class="dropdown-menu">
+                        <a href="#intro" class="dropdown-header">
+                            <i class="fas fa-layer-group mr-2"></i>供销服一体化平台
+                        </a>
+                        <a href="#products" class="dropdown-link">SRM 采购协同系统</a>
+                        <a href="#products" class="dropdown-link">ERP 核心中枢系统</a>
+                        <a href="#products" class="dropdown-link">WMS 智能仓储系统</a>
+                        <a href="#products" class="dropdown-link">TMS 运输管理系统</a>
+                    </div>
+                </div>
+                
+                <div class="nav-item group cursor-pointer">
+                    <a href="#solutions" class="hover:text-white transition py-4">行业方案 <i class="fas fa-chevron-down text-xs ml-1 opacity-50"></i></a>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-link">电子和电工机械专用设备</a>
+                        <a href="#" class="dropdown-link">医疗仪器及器械制造</a>
+                        <a href="#" class="dropdown-link">电机制造</a>
+                        <a href="#" class="dropdown-link">智能消费设备制造</a>
+                        <a href="#" class="dropdown-link">仪器仪表制造</a>
+                    </div>
+                </div>
+                <a href="#cases" class="hover:text-white transition py-4">客户案例</a>
+                <a href="#about" class="hover:text-white transition py-4">关于我们</a>
+            </div>
+            <a href="#contact" class="bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-bold hover:bg-blue-500 transition">Contact Us</a>
+        </div>
+    </nav>
+
+    <!-- 2. Hero 区域 -->
+    <section id="hero" class="hero-section min-h-screen flex items-center justify-center relative">
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 800" preserveAspectRatio="none">
+            <path class="dashed-path" d="M-200,700 C400,100 1000,1000 1600,600" fill="none" />
+        </svg>
+        
+        <div id="hero-content" class="text-center relative z-10 px-6 max-w-6xl mt-10 opacity-0 translate-y-10">
+            <div class="inline-block px-4 py-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 text-blue-300 text-xs font-bold tracking-widest mb-8 backdrop-blur-md">
+                MINHENG TECHNOLOGY
+            </div>
+            
+            <h1 class="text-6xl md:text-[7rem] font-black text-white italic tracking-tighter mb-8 leading-[1.1] drop-shadow-2xl">
+                全链路<br>
+                <span class="text-[#3b82f6]">供销服一体化</span>
+            </h1>
+
+            <p class="text-slate-400 text-lg md:text-xl max-w-3xl mx-auto font-light mb-10 leading-relaxed">
+                敏恒科技：赋予供应链“预见性”。以<span class="text-white font-medium">供销服一体化平台</span>为核心，
+                统筹 SRM、ERP、WMS、TMS 四大系统，实现 PC端 与 小程序 的实时联动。
+            </p>
+        </div>
+    </section>
+
+    <!-- 3. 平台介绍 -->
+    <section id="intro" class="py-24 bg-white relative z-10">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="intro-card p-10 lg:p-16">
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <div>
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-12 h-12 rounded-lg bg-slate-900 flex items-center justify-center text-white text-2xl">
+                                <i class="fas fa-cubes"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-3xl font-bold text-slate-900">供销服一体化平台</h2>
+                                <p class="text-xs text-slate-400 font-mono">Integrated Supply Chain Platform</p>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 leading-relaxed mb-8 text-justify">
+                            本平台是企业的数字化总控中心。向下集成 <span class="font-bold text-slate-800">SRM、ERP、WMS、TMS</span> 四大业务系统，向上提供统一的数据决策看板。更重要的是，我们打破了设备限制，提供<span class="text-blue-600 font-bold">微信小程序</span>与<span class="text-blue-600 font-bold">Web端</span>的无缝联动，让业务人员随时随地处理单据。
+                        </p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                                <i class="fas fa-mobile-alt text-blue-600"></i><span class="text-sm font-bold text-slate-700">小程序互通</span>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                                <i class="fas fa-desktop text-blue-600"></i><span class="text-sm font-bold text-slate-700">Web端总控</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative h-full min-h-[350px] rounded-xl overflow-hidden shadow-lg group">
+                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Web Dashboard" class="absolute inset-0 w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-blue-900/40 mix-blend-multiply"></div>
+                        <div class="phone-mockup group-hover:translate-y-[-10px] transition duration-500">
+                            <div class="phone-screen">
+                                <div class="phone-header"></div>
+                                <div class="flex justify-between items-center px-1 py-2">
+                                    <div class="w-8 h-2 bg-white rounded"></div><i class="fas fa-bars text-white text-xs"></i>
+                                </div>
+                                <div class="phone-body flex items-center justify-center"><i class="fas fa-chart-pie text-blue-300 text-2xl"></i></div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-6 left-6 text-white max-w-xs">
+                            <div class="text-2xl font-bold mb-1">多端实时联动</div><div class="text-xs opacity-80">办公在电脑，现场用手机，数据毫秒级同步。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. 四大系统 -->
+    <section id="products" class="py-24 bg-slate-50 relative z-10">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="mb-16">
+                <h2 class="text-3xl font-black text-slate-900">平台下辖四大核心系统</h2>
+                <div class="w-20 h-1.5 bg-[#1e3a8a] mt-4"></div>
+            </div>
+            <div class="grid lg:grid-cols-12 gap-16 items-start">
+                <div class="lg:col-span-4 flex flex-col gap-2 sticky top-32">
+                    <div class="product-nav-item active group" onclick="switchProduct(0, 'srm')">
+                        <h3 class="text-lg font-bold mb-2">SRM 采购协同系统</h3>
+                        <p class="text-sm text-slate-500">寻源/招投标/订单协同，手机端可实时接单。</p>
+                    </div>
+                    <div class="product-nav-item group" onclick="switchProduct(1, 'erp')">
+                        <h3 class="text-lg font-bold mb-2">ERP 核心中枢系统</h3>
+                        <p class="text-sm text-slate-500">MPS/MRP 运算，业财数据一体化。</p>
+                    </div>
+                    <div class="product-nav-item group" onclick="switchProduct(2, 'wms')">
+                        <h3 class="text-lg font-bold mb-2">WMS 智能仓储系统</h3>
+                        <p class="text-sm text-slate-500">PDA 扫码入库，手机查看库存看板。</p>
+                    </div>
+                    <div class="product-nav-item group" onclick="switchProduct(3, 'tms')">
+                        <h3 class="text-lg font-bold mb-2">TMS 运输管理系统</h3>
+                        <p class="text-sm text-slate-500">司机小程序回传定位，轨迹实时可视。</p>
+                    </div>
+                </div>
+                <div class="lg:col-span-8 h-[500px] display-stage flex items-center justify-center p-8 bg-white border border-slate-200 shadow-sm relative">
+                    <div id="stage-content" class="w-full h-full relative"></div>
+                    <div class="mini-app-float">
+                        <i class="fab fa-weixin text-green-500 text-2xl mb-1"></i><span class="text-xs font-bold text-slate-700">小程序已连接</span>
+                        <div class="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2 animate-ping"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. 行业解决方案 -->
+    <section id="solutions" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <h2 class="text-3xl font-bold mb-12 text-slate-900 text-center">行业解决方案</h2>
+            <div class="flex flex-wrap justify-center gap-8">
+                <div class="bg-slate-50 p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition hover:-translate-y-1 cursor-pointer w-full md:w-[calc(33.333%-1.5rem)] min-w-[300px]">
+                    <div class="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 text-3xl mb-6"><i class="fas fa-microchip"></i></div>
+                    <h3 class="text-lg font-bold mb-3">电子和电工机械<br>专用设备制造</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">针对高精密、多BOM层级的生产特点，提供从设计到制造的全生命周期管理。</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition hover:-translate-y-1 cursor-pointer w-full md:w-[calc(33.333%-1.5rem)] min-w-[300px]">
+                    <div class="w-16 h-16 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 text-3xl mb-6"><i class="fas fa-heartbeat"></i></div>
+                    <h3 class="text-lg font-bold mb-3">医疗仪器及<br>器械制造</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">满足UDI合规要求，实现全流程批次与序列号双向追溯，确保质量安全。</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition hover:-translate-y-1 cursor-pointer w-full md:w-[calc(33.333%-1.5rem)] min-w-[300px]">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 text-3xl mb-6"><i class="fas fa-fan"></i></div>
+                    <h3 class="text-lg font-bold mb-3">电机制造</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">优化生产排程，解决离散制造中的物料齐套与产能平衡难题。</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition hover:-translate-y-1 cursor-pointer w-full md:w-[calc(33.333%-1.5rem)] min-w-[300px]">
+                    <div class="w-16 h-16 bg-orange-100 rounded-xl flex items-center justify-center text-orange-600 text-3xl mb-6"><i class="fas fa-mobile-alt"></i></div>
+                    <h3 class="text-lg font-bold mb-3">智能消费<br>设备制造</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">应对短周期、快迭代的市场需求，打通产销协同，实现敏捷交付。</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition hover:-translate-y-1 cursor-pointer w-full md:w-[calc(33.333%-1.5rem)] min-w-[300px]">
+                    <div class="w-16 h-16 bg-slate-200 rounded-xl flex items-center justify-center text-slate-700 text-3xl mb-6"><i class="fas fa-tachometer-alt"></i></div>
+                    <h3 class="text-lg font-bold mb-3">仪器仪表制造</h3>
+                    <p class="text-slate-500 text-sm leading-relaxed">强化工艺管理与质量检验，确保高精度仪表的生产一致性。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. 客户案例 -->
+    <section id="cases" class="py-24 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-6">
+            <h2 class="text-3xl font-bold mb-12 text-slate-900">客户成功案例</h2>
+            <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white rounded-3xl p-12 lg:p-16 flex flex-col md:flex-row items-center gap-12 relative overflow-hidden shadow-2xl">
+                <div class="absolute top-0 right-0 w-96 h-96 bg-blue-500 rounded-full blur-[120px] opacity-20 translate-x-1/3 -translate-y-1/3"></div>
+                <div class="flex-1 relative z-10">
+                    <div class="inline-block bg-blue-600/30 border border-blue-400/30 rounded px-3 py-1 text-xs font-bold uppercase tracking-widest mb-6">标杆案例</div>
+                    <h3 class="text-4xl font-bold mb-6">北京金万讯 x 敏恒科技</h3>
+                    <p class="text-blue-100 mb-8 leading-relaxed text-lg">
+                        作为电子分销行业的领军企业，引入敏恒供销服一体化平台后，库存准确率提升至 <span class="text-white font-bold text-2xl mx-1">99.9%</span>，财务月结周期从5天缩短至 <span class="text-white font-bold text-2xl mx-1">1天</span>。
+                    </p>
+                    <button class="bg-white text-blue-900 px-8 py-3 rounded-lg font-bold hover:bg-blue-50 transition">阅读完整案例</button>
+                </div>
+                <div class="flex-1 w-full">
+                    <div class="bg-white/10 backdrop-blur-md p-8 rounded-2xl border border-white/10 text-center relative">
+                        <i class="fas fa-quote-left text-4xl text-blue-400 absolute top-4 left-4 opacity-50"></i>
+                        <p class="text-xl italic font-light mt-4 mb-6">"敏恒科技不仅提供了一套软件，更带来了一套先进的供应链管理理念。"</p>
+                        <div class="border-t border-white/10 pt-4 flex justify-end">
+                            <div class="text-right"><div class="font-bold">张总</div><div class="text-xs text-blue-200">金万讯 CIO</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. 联系我们 (胶囊表单) -->
+    <section id="contact" class="py-24 bg-white border-t border-slate-100">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <div>
+                    <h2 class="text-4xl font-bold text-slate-900 mb-6">即刻开启<br>供应链数字化转型</h2>
+                    <p class="text-slate-500 text-lg mb-8 leading-relaxed">
+                        无论您是想优化库存水平，还是提升工厂排产效率，敏恒科技的专家团队都准备好为您提供专业的咨询服务。
+                    </p>
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-xl"><i class="fas fa-phone-alt"></i></div>
+                            <div>
+                                <div class="text-sm text-slate-400">咨询热线</div>
+                                <div class="text-xl font-bold text-slate-800">400-888-MINHENG</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-xl"><i class="fas fa-envelope"></i></div>
+                            <div>
+                                <div class="text-sm text-slate-400">企业邮箱</div>
+                                <div class="text-xl font-bold text-slate-800">contact@minheng.com</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-10 rounded-3xl shadow-lg border border-slate-100">
+                    <form class="space-y-6">
+                        <div class="grid grid-cols-2 gap-6">
+                            <input type="text" placeholder="姓名 (Name)" class="contact-input">
+                            <input type="text" placeholder="公司 (Company)" class="contact-input">
+                        </div>
+                        <input type="email" placeholder="工作邮箱 (Email)" class="contact-input">
+                        <textarea rows="4" placeholder="需求描述 (Message)" class="contact-textarea"></textarea>
+                        <button class="w-full bg-blue-600 text-white py-4 rounded-full font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-500/30">立即提交咨询</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-slate-900 text-slate-400 py-16" id="about">
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-12 text-sm">
+            <div class="col-span-1">
+                <div class="text-white text-xl font-bold mb-6 flex items-center gap-2">
+                    <span class="bg-blue-600 w-6 h-6 rounded flex items-center justify-center text-xs">M</span> 敏恒科技
+                </div>
+                <p>链接业务，预见未来。</p>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6">产品体系</h4>
+                <ul class="space-y-3">
+                    <li><a href="#" class="hover:text-white">供销服一体化平台</a></li>
+                    <li><a href="#" class="hover:text-white">SRM 采购协同</a></li>
+                    <li><a href="#" class="hover:text-white">ERP 核心中枢</a></li>
+                    <li><a href="#" class="hover:text-white">WMS 智能仓储</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6">联系方式</h4>
+                <p class="mb-2">400-888-MINHENG</p>
+                <p>contact@minheng.com</p>
+            </div>
+            <div>
+                <div class="w-24 h-24 bg-white p-1 rounded"><img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=Minheng" class="w-full h-full"></div>
+            </div>
+        </div>
+        <div class="text-center mt-12 pt-8 border-t border-slate-800 text-xs">&copy; 2025 敏恒科技 版权所有</div>
+    </footer>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1. 进场动画逻辑
+        const tl = gsap.timeline();
+        tl.to("#loader-logo", { opacity: 1, duration: 1 })
+          .to("#loader-line", { width: "120px", duration: 1.2, ease: "power4.inOut" })
+          .to("#loader", { y: "-100%", duration: 1, ease: "expo.inOut", delay: 0.2 })
+          .to("#navbar", { opacity: 1, duration: 1 }, "-=0.5")
+          .to("#hero-content", { opacity: 1, y: 0, duration: 1, ease: "power3.out" }, "-=0.5");
+
+        // 左侧导航 ScrollSpy
+        const sections = document.querySelectorAll("section");
+        const navLinks = document.querySelectorAll(".sidebar-item");
+        window.addEventListener("scroll", () => {
+            let current = "";
+            sections.forEach(section => {
+                if (pageYOffset >= section.offsetTop - section.clientHeight / 3) current = section.getAttribute("id");
+            });
+            navLinks.forEach(link => {
+                link.classList.remove("active");
+                if (link.dataset.target === current) link.classList.add("active");
+            });
+        });
+
+        // 差异化产品交互逻辑
+        const container = document.getElementById('stage-content');
+        const navItems = document.querySelectorAll('.product-nav-item');
+
+        function switchProduct(index, key) {
+            navItems.forEach(item => item.classList.remove('active'));
+            navItems[index].classList.add('active');
+            container.innerHTML = '';
+            if (key === 'srm') renderSRM();
+            else if (key === 'erp') renderERP();
+            else if (key === 'wms') renderWMS();
+            else if (key === 'tms') renderTMS();
+        }
+
+        function renderSRM() {
+            container.innerHTML = `
+                <div class="w-full h-full flex flex-col items-center justify-center relative">
+                    <div class="radar-circle"></div><div class="radar-circle" style="animation-delay: 1s"></div>
+                    <div class="z-10 bg-white p-6 rounded-full shadow-xl border border-blue-100 flex flex-col items-center animate-bounce">
+                        <i class="fas fa-building text-4xl text-blue-600 mb-2"></i><span class="font-bold text-slate-800">企业</span>
+                    </div>
+                    <div class="absolute top-20 left-20 bg-white p-3 rounded-lg shadow-md text-xs flex items-center gap-2 opacity-0 srm-node"><i class="fas fa-user-tie text-emerald-500"></i> 供应商A <span class="text-emerald-600 font-bold">¥98</span></div>
+                    <div class="absolute bottom-32 right-20 bg-white p-3 rounded-lg shadow-md text-xs flex items-center gap-2 opacity-0 srm-node"><i class="fas fa-user-tie text-orange-500"></i> 供应商B <span class="text-orange-600 font-bold">¥102</span></div>
+                    <div class="absolute top-40 right-40 bg-white p-3 rounded-lg shadow-md text-xs flex items-center gap-2 opacity-0 srm-node"><i class="fas fa-user-tie text-slate-400"></i> 供应商C <span class="text-slate-500 font-bold">¥110</span></div>
+                    <div class="absolute bottom-10 text-slate-400 text-sm font-mono">SRM: INTELLIGENT SOURCING</div>
+                </div>`;
+            gsap.to(".srm-node", { opacity: 1, scale: 1, duration: 0.5, stagger: 0.3, ease: "back.out" });
+        }
+
+        function renderERP() {
+            container.innerHTML = `
+                <div class="w-full h-full flex items-center justify-center px-12">
+                    <div class="flex items-center w-full gap-2">
+                        <div class="flow-node">销</div><div class="flow-line"><div class="flow-dot"></div></div>
+                        <div class="flow-node active scale-110 border-blue-500 bg-blue-50">ERP</div>
+                        <div class="flow-line"><div class="flow-dot" style="animation-delay:1s"></div></div><div class="flow-node">财</div>
+                    </div>
+                    <div class="absolute bottom-20 bg-white p-4 rounded-xl shadow-lg border border-slate-100 flex gap-4 opacity-0 erp-card">
+                        <div class="text-center"><div class="text-xs text-slate-400">自动凭证</div><div class="font-bold text-blue-600">Generated</div></div>
+                        <div class="w-px bg-slate-200"></div>
+                        <div class="text-center"><div class="text-xs text-slate-400">库存核算</div><div class="font-bold text-emerald-600">Synced</div></div>
+                    </div>
+                </div>`;
+            gsap.to(".erp-card", { y: -20, opacity: 1, duration: 0.8, delay: 0.5 });
+        }
+
+        function renderWMS() {
+            container.innerHTML = `
+                <div class="w-full h-full flex flex-col items-center justify-center p-12 relative overflow-hidden">
+                    <div class="absolute top-0 w-full h-full bg-slate-50 opacity-50"></div>
+                    <div class="wms-grid relative z-10">${Array(15).fill('<div class="wms-cell"></div>').join('')}<div class="scan-line"></div></div>
+                    <div class="mt-8 flex gap-4 z-10"><div class="bg-white px-4 py-2 rounded shadow text-sm flex items-center gap-2"><i class="fas fa-box text-blue-500"></i> 库存锁定</div><div class="bg-white px-4 py-2 rounded shadow text-sm flex items-center gap-2"><i class="fas fa-barcode text-slate-500"></i> PDA作业</div></div>
+                </div>`;
+            setInterval(() => {
+                const cells = document.querySelectorAll('.wms-cell');
+                cells.forEach(c => c.classList.remove('active'));
+                const randomIdx = Math.floor(Math.random() * cells.length);
+                if(cells[randomIdx]) cells[randomIdx].classList.add('active');
+            }, 500);
+        }
+
+        function renderTMS() {
+            container.innerHTML = `
+                <div class="w-full h-full map-bg relative rounded-2xl overflow-hidden border border-slate-200">
+                    <svg class="absolute inset-0 w-full h-full" style="z-index:1"><path d="M50,400 Q200,100 400,250 T700,100" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8" /></svg>
+                    <div class="truck-icon absolute bg-blue-600 text-white p-2 rounded-full shadow-lg z-10 flex items-center justify-center w-10 h-10" style="top:380px; left:30px;"><i class="fas fa-truck"></i></div>
+                    <div class="absolute top-10 right-10 bg-white p-4 rounded-xl shadow-lg z-20 opacity-0 tms-card"><div class="flex items-center gap-2 mb-2"><div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div><span class="font-bold text-sm">运输中</span></div><div class="text-xs text-slate-500">预计到达: 14:30</div></div>
+                </div>`;
+            const truck = document.querySelector('.truck-icon');
+            const card = document.querySelector('.tms-card');
+            setTimeout(() => { if(truck) { truck.style.top = "230px"; truck.style.left = "380px"; } }, 100);
+            setTimeout(() => { if(truck) { truck.style.top = "80px"; truck.style.left = "680px"; } }, 1500);
+            gsap.to(card, { opacity: 1, x: -10, duration: 0.5, delay: 0.5 });
+        }
+
+        switchProduct(0, 'srm');
+    </script>
+</body>
+</html>
